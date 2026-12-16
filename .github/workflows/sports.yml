@@ -1,0 +1,44 @@
+name: Update Sports JSON
+
+on:
+  workflow_dispatch:
+  schedule:
+    # UTC: runs at minute 17 and 47 of every hour (every 30 minutes).
+    - cron: '17,47 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sports-json-update
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate JSON from remote feed
+        run: python generate_sports.py
+
+      - name: Commit generated JSON
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add api/sports.json
+          if git diff --cached --quiet; then
+            echo 'No changes to commit'
+          else
+            git commit -m 'Update sports API data'
+            git push
+          fi
